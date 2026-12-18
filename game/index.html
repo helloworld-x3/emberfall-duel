@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Duel — a card duel of ash and flame</title>
+<meta name="description" content="Emberfall Duel is an original turn-based card battler. Summon ember-bound creatures, weave flame spells, and outlast three escalating rivals.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- ======================= top bar ======================= -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="30" height="30">
+          <path d="M20 3 C24 11 31 15 31 24 a11 11 0 1 1 -22 0 C9 15 16 11 20 3 Z" fill="url(#brandFlame)"/>
+          <path d="M20 15 c2.4 4 5 6 5 10 a5 5 0 1 1 -10 0 c0-4 2.6-6 5-10Z" fill="#ffe9b0"/>
+          <defs>
+            <linearGradient id="brandFlame" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#c62f1d"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>Emberfall <span>Duel</span></h1>
+        <p id="match-subtitle">A card duel of ash and flame</p>
+      </div>
+    </div>
+    <div id="turn-banner" aria-live="polite">Welcome, Warden</div>
+    <nav class="top-actions" aria-label="Game actions">
+      <button type="button" class="btn btn-ghost" data-action="help" title="How to play (H)">? How to play</button>
+      <button type="button" class="btn btn-ghost" data-action="sound" id="sound-btn" title="Toggle sound (M)">♪ Sound on</button>
+      <button type="button" class="btn btn-ghost" data-action="restart" title="Restart duel (R)">↻ Restart</button>
+      <button type="button" class="btn btn-ghost" data-action="menu" title="Back to title screen">☰ Menu</button>
+    </nav>
+  </header>
+
+  <!-- ======================= main layout ======================= -->
+  <main id="layout">
+    <section id="table" aria-label="Duel table">
+      <!-- enemy hero row -->
+      <div class="hero-row" id="enemy-hero-row"></div>
+
+      <!-- enemy board -->
+      <div class="board-row enemy-board" id="enemy-board" aria-label="Enemy battlefield"></div>
+
+      <!-- centre divider -->
+      <div id="divider">
+        <span class="divider-line"></span>
+        <span id="prompt-bar" aria-live="polite">Choose an opponent to begin.</span>
+        <span class="divider-line"></span>
+      </div>
+
+      <!-- player board -->
+      <div class="board-row player-board" id="player-board" aria-label="Your battlefield"></div>
+
+      <!-- player hero + hand -->
+      <div id="player-zone">
+        <div class="hero-row" id="player-hero-row"></div>
+        <div id="hand" aria-label="Your hand"></div>
+      </div>
+    </section>
+
+    <!-- sidebar -->
+    <aside id="sidebar" aria-label="Duel information">
+      <div class="panel" id="energy-panel">
+        <h2>Ember Energy</h2>
+        <div id="energy-crystals"></div>
+        <p id="energy-text">—</p>
+        <button type="button" id="end-turn-btn" data-action="end-turn" title="End your turn (E)">End Turn ▸</button>
+        <p class="hint" id="end-turn-hint">Press <kbd>E</kbd> to end your turn</p>
+      </div>
+
+      <div class="panel" id="piles-panel">
+        <h2>Piles</h2>
+        <div id="piles"></div>
+      </div>
+
+      <div class="panel" id="preview-panel">
+        <h2>Card Preview</h2>
+        <div id="preview"><p class="preview-empty">Hover or select a card to inspect it here.</p></div>
+      </div>
+
+      <div class="panel" id="log-panel">
+        <h2>Battle Log</h2>
+        <ol id="battle-log" aria-live="polite"></ol>
+      </div>
+
+      <div class="panel" id="keys-panel">
+        <h2>Shortcuts</h2>
+        <ul class="keys">
+          <li><kbd>1</kbd>–<kbd>9</kbd> play hand card</li>
+          <li><kbd>E</kbd> end turn</li>
+          <li><kbd>Esc</kbd> cancel / close</li>
+          <li><kbd>R</kbd> restart duel</li>
+          <li><kbd>H</kbd> how to play</li>
+          <li><kbd>M</kbd> mute sound</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="footer">
+    <span>Emberfall Duel · an original card battler · works fully offline</span>
+    <span id="footer-stats"></span>
+  </footer>
+
+  <!-- floating combat text layer -->
+  <div id="fx-layer" aria-hidden="true"></div>
+
+  <!-- ======================= title screen ======================= -->
+  <div id="title-screen" class="overlay" role="dialog" aria-label="Title screen">
+    <div class="title-inner">
+      <p class="title-kicker">✦ &nbsp;The Ashen Court presents&nbsp; ✦</p>
+      <h2 class="game-title">Emberfall <span>Duel</span></h2>
+      <p class="title-tagline">
+        Summon ember-bound creatures, weave flame spells, and break the guard of three
+        escalating rivals. Spend your energy wisely — every spark counts.
+      </p>
+      <div id="opponent-row"></div>
+      <div class="title-actions">
+        <button type="button" class="btn btn-primary btn-big" data-action="start" id="start-btn">⚔ &nbsp;Begin the Duel</button>
+        <button type="button" class="btn btn-ghost btn-big" data-action="help">? &nbsp;How to play</button>
+      </div>
+      <p class="title-foot">Keyboard friendly · <kbd>1</kbd>–<kbd>9</kbd> play cards · <kbd>E</kbd> end turn · <kbd>H</kbd> help</p>
+    </div>
+  </div>
+
+  <!-- ======================= help modal ======================= -->
+  <div id="help-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="How to play">
+    <div class="modal-card help-card">
+      <button type="button" class="modal-close" data-action="close-help" aria-label="Close help">✕</button>
+      <h2>How to Play</h2>
+      <div class="help-columns">
+        <div>
+          <h3>Goal</h3>
+          <p>Reduce the rival hero's <strong>♥ health</strong> to zero before yours falls.
+             You are the <strong>Ember Warden</strong>; three rivals await, each stronger than the last.
+             Win to unlock the next.</p>
+          <h3>Your turn</h3>
+          <ul>
+            <li>You gain one <strong>ember energy crystal</strong> each turn (up to 10) and they all refill.</li>
+            <li>Draw a card at the start of your turn. Hand limit is 10; extra draws burn away.</li>
+            <li>Click a card in your hand to play it if you can pay its cost (top-left gem).</li>
+            <li>Click one of your creatures, then click an enemy creature or the enemy hero to attack.</li>
+            <li>Press <strong>End Turn</strong> (or <kbd>E</kbd>) when you are done.</li>
+          </ul>
+          <h3>Combat</h3>
+          <p>Creatures deal damage equal to their <strong>⚔ attack</strong> and take damage back.
+             A creature normally cannot attack the turn it is summoned. If your deck runs out,
+             each draw instead scorches your hero for growing <strong>fatigue</strong> damage.</p>
+        </div>
+        <div>
+          <h3>Keywords</h3>
+          <ul class="keyword-list">
+            <li><span class="kw kw-guard">Guard</span> Enemies must attack this creature first.</li>
+            <li><span class="kw kw-swift">Swift</span> Can attack the turn it is summoned.</li>
+            <li><span class="kw kw-aegis">Aegis</span> The first damage it takes is negated.</li>
+            <li><span class="kw kw-drain">Drain</span> Damage it deals heals your hero.</li>
+          </ul>
+          <h3>Reading a card</h3>
+          <p>The gem is the energy cost, ⚔ is attack, ♥ is health. Border colour shows rarity:
+             stone, sapphire, violet, then gold for legendary. Hover any card for a large preview.</p>
+          <h3>Shortcuts</h3>
+          <ul>
+            <li><kbd>1</kbd>–<kbd>9</kbd> play that hand card</li>
+            <li><kbd>E</kbd> end turn · <kbd>Esc</kbd> cancel targeting</li>
+            <li><kbd>R</kbd> restart · <kbd>H</kbd> help · <kbd>M</kbd> mute</li>
+          </ul>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" data-action="close-help">Back to the duel</button>
+    </div>
+  </div>
+
+  <!-- ======================= result screen ======================= -->
+  <div id="result-screen" class="overlay hidden" role="dialog" aria-label="Duel result">
+    <div class="modal-card result-card">
+      <p class="result-kicker" id="result-kicker">The embers settle…</p>
+      <h2 id="result-title">Victory</h2>
+      <p id="result-text"></p>
+      <div id="result-stats"></div>
+      <div class="result-actions">
+        <button type="button" class="btn btn-primary btn-big" data-action="rematch">↻ &nbsp;Rematch</button>
+        <button type="button" class="btn btn-gold btn-big hidden" data-action="next-opponent" id="next-btn">Next Rival ▸</button>
+        <button type="button" class="btn btn-ghost btn-big" data-action="menu">☰ &nbsp;Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
